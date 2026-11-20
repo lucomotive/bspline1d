@@ -111,9 +111,9 @@ public class BSpline1D {
 
             if (t < 1.0) {
                 for (int i = 0; i < n; i++) {
-                    double w = basis(p, i, t);
-                    point.x += w * points.get(x, i);
-                    point.y += w * points.get(y, i);
+                    // double w = basis(p, i, t);
+                    point.x += w[i] * points.get(x, i);
+                    point.y += w[i] * points.get(y, i);
                 }
             } else {
                 point.x = points.get(x, n - 1);
