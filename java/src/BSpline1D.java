@@ -27,7 +27,7 @@ public class BSpline1D {
 
     // cox de boor
     // https://en.wikipedia.org/wiki/B-spline
-    private double basis(int p, int i, double t) {
+    private double basis_recursive(int p, int i, double t) {
         if (p == 0)
             return knots[i] <= t && t < knots[i + 1] ? 1. : 0.;
 
@@ -39,14 +39,43 @@ public class BSpline1D {
 
         if (d1 > 0) {
             double u1 = t - knots[i];
-            left = (u1 / d1) * basis(p - 1, i, t);
+            left = (u1 / d1) * basis_recursive(p - 1, i, t);
         }
         if (d2 > 0) {
             double u2 = knots[i + p + 1] - t;
-            right = (u2 / d2) * basis(p - 1, i + 1, t);
+            right = (u2 / d2) * basis_recursive(p - 1, i + 1, t);
         }
 
         return left + right;
+    }
+
+    private double[] basis_seq(double t) {
+        int m = knots.length;
+
+        double[] b = new double[m - 1];
+        for (int i = 0; i < m - 1; i++)
+            b[i] = knots[i] <= t && t < knots[i + 1] ? 1. : 0.;
+
+        for (int d = 1; d <= p; d++) {
+            for (int i = 0; i < m - 1 - d; i++) {
+                double left = 0.0;
+                double right = 0.0;
+
+                double d1 = knots[i + d] - knots[i];
+                double d2 = knots[i + d + 1] - knots[i + 1];
+
+                if (d1 > 0)
+                    left = (t - knots[i]) / d1 * b[i];
+                if (d2 > 0)
+                    right = (knots[i + d + 1] - t) / d2 * b[i + 1];
+
+                b[i] = left + right;
+            }
+        }
+
+        double[] res = new double[points.height()];
+        System.arraycopy(b, 0, res, 0, res.length);
+        return res;
     }
 
     public Matrix solve_matmul(int samples) {
@@ -54,11 +83,11 @@ public class BSpline1D {
 
         Matrix W = new Matrix(n, samples + 1);
 
-        // todo: represent basis function as matrix operations
         for (int y = 0; y <= samples; y++) {
             double t = (double) y / samples;
+            double[] row = basis_seq(t);
             for (int x = 0; x < n; x++)
-                W.set(x, y, basis(p, x, t));
+                W.set(x, y, row[x]);
         }
 
         Matrix res = Matrix.matmul(W, points);
