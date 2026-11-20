@@ -100,16 +100,20 @@ public class BSpline1D {
     public Point[] solve(int samples) {
         final int n = points.height();
 
+        double t0 = knots[p];
+        double t1 = knots[n];
+
         Point[] results = new Point[samples + 1];
         final int x = 0;
         final int y = 1;
         for (int s = 0; s <= samples; s++) {
             // turn samples
-            double t = (double) s / samples;
+            double t = t0 + (t1 - t0) * ((double) s / samples);
 
             Point point = new Point(0., 0.);
 
-            if (t < 1.0) {
+            if (t < t1) {
+                double[] w = basis_seq(t);
                 for (int i = 0; i < n; i++) {
                     // double w = basis(p, i, t);
                     point.x += w[i] * points.get(x, i);
