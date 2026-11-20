@@ -219,13 +219,18 @@ public class BSpline1D {
         try {
             final BSpline1D spline = new BSpline1D(points, knots, p);
 
-            final var samples = spline.solve(10);
-            System.out.println(Arrays.toString(samples));
+            int c = 10;
+            var before = System.nanoTime();
+            final var samples = spline.solve(c);
+            var after = System.nanoTime();
+
+            for (var point : samples)
+                System.out.println(point);
+            System.out.printf("Took %d µs\n", (after - before) / 1000);
 
             var C = spline.extract();
-            for (var c : C)
-                System.out.println(c);
-            // System.out.println(extraction);
+            for (var Ce : C)
+                System.out.println(Ce);
         } catch (AssertionError e) {
             System.out.println(e);
         }
