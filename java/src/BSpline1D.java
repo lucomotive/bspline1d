@@ -228,9 +228,12 @@ public class BSpline1D {
                 System.out.println(point);
             System.out.printf("Took %d µs\n", (after - before) / 1000);
 
+            var beforeC = System.nanoTime();
             var C = spline.extract();
+            var afterC = System.nanoTime();
             for (var Ce : C)
                 System.out.println(Ce);
+            System.out.printf("Took %d µs\n", (afterC - beforeC) / 1000);
         } catch (AssertionError e) {
             System.out.println(e);
         }
