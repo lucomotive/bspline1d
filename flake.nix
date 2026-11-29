@@ -31,9 +31,18 @@
 
                 # java
                 jdk25
+
+                # rust
+                rustc
+                rust-analyzer
+                cargo
+                gcc
+                rustfmt
+                clippy
               ];
 
               JAVA_HOME = "${jdk25}/lib/openjdk";
+              RUST_SRC_PATH = "${pkgs.rust.packages.stable.rustPlatform.rustLibSrc}";
 
               shellHook = ''
                 echo "======================================="
