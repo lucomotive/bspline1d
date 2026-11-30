@@ -1,22 +1,20 @@
 use std::{
     fmt::{Debug, Display},
     ops::{AddAssign, MulAssign},
-    range::Range,
-    slice::Windows,
 };
 
 use nalgebra::*;
 use num::{Float, NumCast};
 
 #[derive(Debug)]
-pub(super) struct BSpline1D<D: Float> {
+pub struct BSpline1D<D: Float> {
     points: Matrix2xX<D>,
     knots: Vec<D>,
     p: u16,
 }
 
 impl<D: Scalar + Float> BSpline1D<D> {
-    pub(super) fn new(points: Matrix2xX<D>, knots: Vec<D>, p: u16) -> Result<Self, String> {
+    pub fn new(points: Matrix2xX<D>, knots: Vec<D>, p: u16) -> Result<Self, String> {
         if knots.len() != points.ncols() + p as usize + 1 {
             return Err("assertion n(knots) = n(points) + p + 1 failed.".into());
         }
@@ -65,7 +63,7 @@ impl<D: Scalar + Float> BSpline1D<D> {
         b
     }
 
-    pub(super) fn solve(&self, samples: usize) -> MatrixXx2<D>
+    pub fn solve(&self, samples: usize) -> MatrixXx2<D>
     where
         D: Scalar + Display + AddAssign + MulAssign,
     {
@@ -98,7 +96,7 @@ impl<D: Scalar + Float> BSpline1D<D> {
             .array_windows::<2>()
             .position(|&[d, next]| value >= d && value < next)
     }
-    pub(super) fn extract(&self) -> Vec<DMatrix<D>>
+    pub fn extract(&self) -> Vec<DMatrix<D>>
     where
         D: Scalar + Display + AddAssign + MulAssign,
     {
@@ -150,70 +148,17 @@ impl<D: Scalar + Float> BSpline1D<D> {
             .collect()
     }
 
-    pub(super) fn binom(n: usize, k: usize) -> D {
+    fn binom(n: usize, k: usize) -> D {
         (0..k).fold(D::one(), |acc, i| {
             acc * NumCast::from(n - i).unwrap() / NumCast::from(i + 1).unwrap()
         })
     }
 
-    fn bernstein(&self, xi: D) -> DVector<D> {
+    pub fn bernstein(&self, xi: D) -> DVector<D> {
         let p = self.p as usize;
         let data = (0..=p)
             .map(|i| Self::binom(p, i) * xi.powi(i as i32) * (D::one() - xi).powi((p - i) as i32))
             .collect();
         DVector::from_vec(data)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use std::time::Instant;
-
-    use nalgebra::*;
-
-    use super::BSpline1D;
-
-    fn setup_solver() -> BSpline1D<f32> {
-        let points = Matrix2xX::from_column_slice(
-            [[0., 0.], [1., 2.], [2., 3.], [3., 7.], [4., 4.]].as_flattened(),
-        );
-        let knots = vec![0., 0., 0., 1., 2., 3., 3., 3.];
-        let p = 2;
-
-        let solver: Result<BSpline1D<_>, String> = BSpline1D::new(points, knots, p);
-        match solver {
-            Ok(s) => s,
-            Err(m) => panic!("{}", m),
-        }
-    }
-
-    #[test]
-    fn solve() {
-        let solver = setup_solver();
-
-        let c = 10;
-        let before = Instant::now();
-        let samples = solver.solve(c);
-        let stop = before.elapsed();
-        println!("{}", samples);
-        println!("Took: {:?}", stop);
-    }
-
-    #[test]
-    fn extract() {
-        let solver = setup_solver();
-
-        let before = Instant::now();
-        let c = solver.extract();
-        let stop = before.elapsed();
-        println!("Took: {:?}", stop);
-
-        let b = solver.bernstein(0.5);
-        for (e, ce) in c.into_iter().enumerate() {
-            let n = ce * b.clone();
-
-            println!("N^{} = {}", e + 1, n);
-            //println!("Sum = {}", n.iter().sum::<f32>());
-        }
     }
 }
