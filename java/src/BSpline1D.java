@@ -205,6 +205,22 @@ public class BSpline1D {
         return elements;
     }
 
+    static double binom(int n, int k) {
+        double acc = 1;
+        for (int i = 0; i < k; i++)
+            acc *= (double) (n - i) / (double) (i + 1);
+        return acc;
+    }
+
+    public Matrix bernstein(double xi) {
+        var m = new Matrix(1, p + 1);
+        for (int i = 0; i <= p; i++) {
+            double b = binom(p, i) * Math.pow(xi, i) * Math.pow(1 - xi, p - i);
+            m.set(0, i, b);
+        }
+        return m;
+    }
+
     static void main() {
         final double[] knots = { 0, 0, 0, 1, 2, 3, 3, 3 };
         final var points = new Matrix(new double[][] {
@@ -219,21 +235,34 @@ public class BSpline1D {
         try {
             final BSpline1D spline = new BSpline1D(points, knots, p);
 
-            int c = 10;
+            int sampleSize = 10;
             var before = System.nanoTime();
-            final var samples = spline.solve(c);
+            final var samples = spline.solve(sampleSize);
             var after = System.nanoTime();
 
             for (var point : samples)
                 System.out.println(point);
-            System.out.printf("Took %d µs\n", (after - before) / 1000);
+            System.out.printf("Solve took %d µs\n", (after - before) / 1000);
 
             var beforeC = System.nanoTime();
             var C = spline.extract();
             var afterC = System.nanoTime();
-            for (var Ce : C)
-                System.out.println(Ce);
-            System.out.printf("Took %d µs\n", (afterC - beforeC) / 1000);
+
+            var b = spline.bernstein(0.5);
+            System.out.println("B = ");
+            System.out.println(b);
+
+            for (int i = 0; i < C.size(); i++) {
+                var ce = C.get(i);
+                System.out.printf("C^%d = %n", i + 1);
+                System.out.println(ce);
+
+                var n = Matrix.matmul(ce, b);
+                System.out.printf("N^%d = %n", i + 1);
+                System.out.println(n);
+            }
+
+            System.out.printf("Extraction took %d µs\n", (afterC - beforeC) / 1000);
         } catch (AssertionError e) {
             System.out.println(e);
         }
