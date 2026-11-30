@@ -222,6 +222,8 @@ public class BSpline1D {
     }
 
     static void main() {
+        System.out.println("Command: java src/BSpline1D.java > results.txt");
+
         final double[] knots = { 0, 0, 0, 1, 2, 3, 3, 3 };
         final var points = new Matrix(new double[][] {
                 { 0, 0 },
